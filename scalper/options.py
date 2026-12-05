@@ -56,6 +56,36 @@ BOOKS["be-eth-tight"] = {"name": "ETH Friday-night condor (tight)", "kind": "con
                          "k_short": 0.57, "k_wing": 1.14, "state_key": "be_eth_tight",
                          "test": "Their strikes + wings: Delta real ~41%/yr at 5x (t 2.42); 5-year replay t 0.65"}
 RUNNING = ("be-btc-condor", "be-eth-tight")
+
+# Sweet Spot updated portfolio (2026-12-06): full 8-sleeve E21 recipe (C3+C6 trend spreads + C2+C1 condors on BTC & ETH)
+# capped at 12.0% combined weekly max-loss across all 8 books. 2020-26 backtest (-15% Delta haircut): 38.0% CAGR, 15.6% max DD,
+# -11.5% worst week, Sharpe 2.78 (OOS 2023-26: 47.6% CAGR, 11.5% max DD, Sharpe 3.55). Kept separate from RUNNING above.
+SWEETSPOT_CAP_PCT = 12.0
+BOOKS["ss-c3-btc"] = {"name": "SS · Weekend trend spread (BTC)", "kind": "spread", "asset": "BTC", "leverage": 1.49, "expiry_days": 2, "hold_h": 42,
+                      "k_short": 0.8, "k_wing": 1.6, "state_key": "ss_c3_btc", "group": "sweetspot",
+                      "test": "E21 #1 BTC 42h trend spread (97.4% won, t 5.57)"}
+BOOKS["ss-c3-eth"] = {"name": "SS · Weekend trend spread (ETH)", "kind": "spread", "asset": "ETH", "leverage": 1.76, "expiry_days": 2, "hold_h": 42,
+                      "k_short": 0.8, "k_wing": 1.6, "state_key": "ss_c3_eth", "group": "sweetspot",
+                      "test": "E21 #1 ETH 42h trend spread (96.1% won, t 5.54)"}
+BOOKS["ss-c6-btc"] = {"name": "SS · Friday-night trend spread (BTC)", "kind": "spread", "asset": "BTC", "leverage": 1.93, "expiry_days": 1, "hold_h": 18,
+                      "k_short": 0.8, "k_wing": 1.6, "state_key": "ss_c6_btc", "group": "sweetspot",
+                      "test": "E21 #2 BTC 18h trend spread (94.4% won, t 5.46)"}
+BOOKS["ss-c6-eth"] = {"name": "SS · Friday-night trend spread (ETH)", "kind": "spread", "asset": "ETH", "leverage": 1.82, "expiry_days": 1, "hold_h": 18,
+                      "k_short": 0.8, "k_wing": 1.6, "state_key": "ss_c6_eth", "group": "sweetspot",
+                      "test": "E21 #2 ETH 18h trend spread (93.9% won, t 5.74)"}
+BOOKS["ss-c2-btc"] = {"name": "SS · Friday-night tight condor (BTC)", "kind": "condor", "asset": "BTC", "leverage": 1.42, "expiry_days": 1, "hold_h": 18,
+                      "k_short": 0.57, "k_wing": 1.14, "state_key": "ss_c2_btc", "group": "sweetspot",
+                      "test": "E21 #3 BTC tight condor (78.2% won, t 4.32)"}
+BOOKS["ss-c2-eth"] = {"name": "SS · Friday-night tight condor (ETH)", "kind": "condor", "asset": "ETH", "leverage": 1.31, "expiry_days": 1, "hold_h": 18,
+                      "k_short": 0.57, "k_wing": 1.14, "state_key": "ss_c2_eth", "group": "sweetspot",
+                      "test": "E21 #3 ETH tight condor (78.1% won, t 4.25)"}
+BOOKS["ss-c1-btc"] = {"name": "SS · Friday-night condor (BTC)", "kind": "condor", "asset": "BTC", "leverage": 1.22, "expiry_days": 1, "hold_h": 18,
+                      "k_short": 0.8, "k_wing": 1.6, "state_key": "ss_c1_btc", "group": "sweetspot",
+                      "test": "E21 #4 BTC condor (87.1% won, t 4.00)"}
+BOOKS["ss-c1-eth"] = {"name": "SS · Friday-night condor (ETH)", "kind": "condor", "asset": "ETH", "leverage": 1.07, "expiry_days": 1, "hold_h": 18,
+                      "k_short": 0.8, "k_wing": 1.6, "state_key": "ss_c1_eth", "group": "sweetspot",
+                      "test": "E21 #4 ETH condor (84.6% won, t 4.92)"}
+SS_RUNNING = ("ss-c3-btc", "ss-c3-eth", "ss-c6-btc", "ss-c6-eth", "ss-c2-btc", "ss-c2-eth", "ss-c1-btc", "ss-c1-eth")
 QTY_STEP = {"ETH": 0.01, "BTC": 0.001}
 # Delta's settlement index for options: the 30-minute average of these before expiry. (A product's own "settlement_price"
 # is the OPTION's payout, "0" when it expires worthless; it must never be read as the underlying's price. Bug found
@@ -78,6 +108,35 @@ def next_entry(now: float) -> float:
 
 def option_fee(px: float, qty: float, spot: float, rate: float, cap: float, gst: float) -> float:
     return (1 + gst) * min(rate * spot * qty, cap * px * qty)
+
+
+def trade_charges(rec: dict, gst: float = 0.18) -> dict:
+    """Explicit fee, 18% GST, 0% F&O TDS, and India F&O 31.2% (30% + 4% cess) tax breakdown for a settled trade."""
+    if isinstance(rec.get("charges"), dict):
+        return rec["charges"]
+    entry_total = float(rec.get("fees") or 0.0)
+    settle_total = float(rec.get("settle_fees") or 0.0)
+    entry_base = round(entry_total / (1 + gst), 4)
+    entry_gst = round(entry_total - entry_base, 4)
+    settle_base = round(settle_total / (1 + gst), 4)
+    settle_gst = round(settle_total - settle_base, 4)
+    gross_pnl = round((float(rec.get("credit") or 0.0) - float(rec.get("owed") or 0.0)) * float(rec.get("qty") or 0.0), 2)
+    pre_tax_net = round(float(rec.get("net") or 0.0), 2)
+    est_tax = round(pre_tax_net * 0.312, 2)
+    return {
+        "gross_pnl": gross_pnl,
+        "entry_fee_base": entry_base,
+        "entry_gst": entry_gst,
+        "settle_fee_base": settle_base,
+        "settle_gst": settle_gst,
+        "total_fee_base": round(entry_base + settle_base, 4),
+        "total_gst": round(entry_gst + settle_gst, 4),
+        "total_charges": round(entry_total + settle_total, 2),
+        "tds": 0.0,
+        "pre_tax_net": pre_tax_net,
+        "est_tax_fo_31_2": est_tax,
+        "after_tax_fo_31_2": round(pre_tax_net - est_tax, 2),
+    }
 
 
 def pick_strikes(listed: list[float], spot: float, hw_short: float, hw_wing: float) -> dict | None:
@@ -233,6 +292,8 @@ class FridayCondor:
                 elif now - p.get("marked_t", 0) >= 30:
                     self.mark(now)
                 return
+            if self.B.get("group") == "sweetspot":
+                return                              # coordinated via step_sweetspot() so combined max loss fits the 12% cap
             day = utc(now)[:10]
             entry = next_entry(now)
             if entry <= now < entry + RULE["window_min"] * 60 and self.state["last_entry_day"] != day:
@@ -240,13 +301,15 @@ class FridayCondor:
                 self.enter(now)
                 self._save()
 
-    def enter(self, now: float):
+    def plan_entry(self, now: float, ref_capital: float | None = None) -> tuple[dict | None, tuple | None]:
+        """Fetch quotes, pick strikes, and compute unscaled quantities without mutating book state."""
+        cap_base = ref_capital if ref_capital is not None else self.state["capital"]
         spot, age = self.spot()
         if not spot or age > 10:
-            return self._event(now, "NO_TRADE", f"{self.asset} index is stale or missing ({age:.0f} s old); skipped this Friday")
+            return None, (f"{self.asset} index is stale or missing ({age:.0f} s old); skipped this Friday", None)
         vol = self.dvol(now)
         if not vol:
-            return self._event(now, "NO_TRADE", f"Deribit {self.asset} DVOL unavailable; skipped this Friday")
+            return None, (f"Deribit {self.asset} DVOL unavailable; skipped this Friday", None)
         expiry = datetime.fromtimestamp(now, timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0) + timedelta(days=self.B["expiry_days"])
         code = expiry.strftime("%d%m%y")
         ch = self.chain(code)
@@ -258,13 +321,13 @@ class FridayCondor:
         if self.B["kind"] == "spread":
             avg = self.trend_avg(now)
             if not avg:
-                return self._event(now, "NO_TRADE", "20-day ETH average unavailable (missing daily index candles); skipped this Friday")
+                return None, (f"20-day {self.asset} average unavailable (missing daily index candles); skipped this Friday", None)
             trend = {"avg20": round(avg, 2), "up": spot > avg}
             k = pick_spread(sorted(set(calls) & set(puts)), spot, hs, hw, spot > avg)
         else:
             k = pick_strikes(sorted(set(calls) & set(puts)), spot, hs, hw)
         if not k:
-            return self._event(now, "NO_TRADE", f"no suitable listed strikes for the {code} expiry ({len(ch)} options listed)")
+            return None, (f"no suitable listed strikes for the {code} expiry ({len(ch)} options listed)", None)
         sym = lambda kind, strike: f"{kind}-{self.asset}-{int(strike) if strike == int(strike) else strike}-{code}"  # noqa: E731
         spec = [x for x in (("short_call", "C", "sell"), ("short_put", "P", "sell"), ("wing_call", "C", "buy"), ("wing_put", "P", "buy")) if x[0] in k]
         legs = []
@@ -273,34 +336,56 @@ class FridayCondor:
             q = (t or {}).get("quotes") or {}
             px = float(q.get("best_bid") or 0) if side == "sell" else float(q.get("best_ask") or 0)
             if not t or px <= 0:
-                return self._event(now, "NO_TRADE", f"no live {'bid' if side == 'sell' else 'ask'} for {sym(kind, k[name])}; strict fills forbid a mid-price fill")
+                return None, (f"no live {'bid' if side == 'sell' else 'ask'} for {sym(kind, k[name])}; strict fills forbid a mid-price fill", None)
             legs.append({"name": name, "symbol": t["symbol"], "strike": k[name], "call": kind == "C", "side": side, "px": px,
                          "mark": float(t.get("mark_price") or 0), "mark_iv": (t.get("quotes") or {}).get("mark_iv")})
         prod = self.fetch(f"{API}/v2/products/{legs[0]['symbol']}")["result"]
         rate, cap = float(prod["taker_commission_rate"]), float(prod["product_specs"].get("premium_commission_rate", 0.035))
         q = self.step_q
-        qty = round(math.floor(self.lev * self.state["capital"] / spot / q) * q, 6)
+        raw_qty = round(math.floor(self.lev * cap_base / spot / q) * q, 6)
         credit = sum(l["px"] * (1 if l["side"] == "sell" else -1) for l in legs)
         width = max(k.get("wing_call", 0) - k.get("short_call", 0), k.get("short_put", 0) - k.get("wing_put", 0))
         unit_fees = sum(option_fee(l["px"], 1.0, spot, rate, cap, self.gst) for l in legs)
+        raw_fees = sum(option_fee(l["px"], raw_qty, spot, rate, cap, self.gst) for l in legs)
+        raw_max_loss = (width - credit) * raw_qty + raw_fees
+        if credit <= 0:
+            info = {"spot": spot, "dvol": vol, "code": code, "credit": round(credit, 4), "credit_bp": round(credit / spot * 1e4, 1),
+                    "qty": raw_qty, "max_loss": round(raw_max_loss, 2), "max_loss_pct": round(raw_max_loss / cap_base * 100, 2),
+                    "fees": round(raw_fees, 4), "legs": legs, "sized_down": None, "trend": trend}
+            return None, (f"net credit {credit:.2f} is not positive at the live bid/ask", info)
+        return {"spot": spot, "vol": vol, "expiry": expiry, "code": code, "k": k, "legs": legs, "rate": rate, "cap": cap,
+                "raw_qty": raw_qty, "credit": credit, "width": width, "unit_fees": unit_fees, "raw_max_loss": raw_max_loss,
+                "trend": trend, "cap_base": cap_base}, None
+
+    def commit_entry(self, now: float, plan: dict, scale: float = 1.0, cap_pct: float | None = None,
+                     portfolio_cap_pct: float | None = None):
+        spot, vol, expiry, code = plan["spot"], plan["vol"], plan["expiry"], plan["code"]
+        k, legs, rate, cap = plan["k"], plan["legs"], plan["rate"], plan["cap"]
+        credit, width, unit_fees, cap_base = plan["credit"], plan["width"], plan["unit_fees"], plan["cap_base"]
+        q = self.step_q
+        qty = round(math.floor(plan["raw_qty"] * scale / q) * q, 6)
         sized_down = None
-        if credit > 0 and (width - credit + unit_fees) * qty > RULE["max_loss_pct"] / 100 * self.state["capital"]:
-            # size down so the worst possible loss is exactly within the cap, rather than skipping the week
-            fit = round(math.floor(RULE["max_loss_pct"] / 100 * self.state["capital"] / (width - credit + unit_fees) / q) * q, 6)
-            sized_down = f"size cut from {qty:g} to {fit:g} {self.asset} so the worst possible loss stays within {RULE['max_loss_pct']}% of capital"
+        if scale < 0.9999 and portfolio_cap_pct is not None:
+            sized_down = f"size cut from {plan['raw_qty']:g} to {qty:g} {self.asset} by the {portfolio_cap_pct:g}% portfolio weekly risk cap"
+        limit_pct = cap_pct if cap_pct is not None else RULE["max_loss_pct"]
+        if credit > 0 and (width - credit + unit_fees) * qty > limit_pct / 100 * cap_base:
+            fit = round(math.floor(limit_pct / 100 * cap_base / (width - credit + unit_fees) / q) * q, 6)
+            sized_down = f"size cut from {qty:g} to {fit:g} {self.asset} so the worst possible loss stays within {limit_pct}% of capital"
             qty = fit
         fees = sum(option_fee(l["px"], qty, spot, rate, cap, self.gst) for l in legs)
+        entry_fee_base = round(fees / (1 + self.gst), 4)
+        entry_gst = round(fees - entry_fee_base, 4)
         max_loss = (width - credit) * qty + fees
-        info = {"spot": spot, "dvol": vol, "code": code, "credit": round(credit, 4), "credit_bp": round(credit / spot * 1e4, 1), "qty": round(qty, 6),
-                "max_loss": round(max_loss, 2), "max_loss_pct": round(max_loss / self.state["capital"] * 100, 2), "fees": round(fees, 4), "legs": legs,
-                "sized_down": sized_down, "trend": trend}
-        if credit <= 0:
-            return self._event(now, "NO_TRADE", f"net credit {credit:.2f} is not positive at the live bid/ask", info)
-        if qty < q or max_loss > RULE["max_loss_pct"] / 100 * self.state["capital"] * 1.001:
-            return self._event(now, "NO_TRADE", f"worst possible loss {max_loss:,.0f} is over {RULE['max_loss_pct']}% of capital", info)
+        info = {"spot": spot, "dvol": vol, "code": code, "credit": round(credit, 4), "credit_bp": round(credit / spot * 1e4, 1),
+                "qty": round(qty, 6), "max_loss": round(max_loss, 2), "max_loss_pct": round(max_loss / cap_base * 100, 2),
+                "fees": round(fees, 4), "entry_fee_base": entry_fee_base, "entry_gst": entry_gst, "legs": legs,
+                "sized_down": sized_down, "trend": plan["trend"], "portfolio_cap_pct": portfolio_cap_pct}
+        if qty < q or max_loss > limit_pct / 100 * cap_base * 1.001:
+            return self._event(now, "NO_TRADE", f"worst possible loss {max_loss:,.0f} is over {limit_pct}% of capital", info)
         self.state["cash"] -= fees
-        self.state["pos"] = {"entry_t": now, "entry_time": utc(now), "entry_ist": ist(now), "expiry_t": expiry.timestamp(), "expiry_time": utc(expiry.timestamp()),
-                             "rate": rate, "cap": cap, "marked_t": 0, "mark_pnl": None, **info}
+        self.state["pos"] = {"entry_t": now, "entry_time": utc(now), "entry_ist": ist(now), "expiry_t": expiry.timestamp(),
+                             "expiry_time": utc(expiry.timestamp()), "rate": rate, "cap": cap, "marked_t": 0, "mark_pnl": None, **info}
+        trend = plan["trend"]
         if trend:
             what = (f"{self.asset} {spot:,.2f} is {'above' if trend['up'] else 'below'} its 20-day average {trend['avg20']:,.2f}, so only the "
                     + (f"put side: sold the {k['short_put']:g} put and bought the {k['wing_put']:g} put" if trend["up"] else
@@ -311,6 +396,12 @@ class FridayCondor:
                     f"{qty:g} {self.asset} each, for a net credit of {credit:.2f} per {self.asset} ({credit * qty:,.2f} total, {info['credit_bp']} bp of spot). "
                     f"{self.asset} {spot:,.2f}, DVOL {vol:.1f}. Worst possible loss {max_loss:,.2f} ({info['max_loss_pct']}% of capital); expires {expiry:%a %d %b} 17:30 IST."
                     + (f" ({sized_down})" if sized_down else ""), info)
+
+    def enter(self, now: float):
+        plan, skip = self.plan_entry(now)
+        if skip:
+            return self._event(now, "NO_TRADE", skip[0], skip[1])
+        return self.commit_entry(now, plan)
 
     def mark(self, now: float):
         p = self.state["pos"]
@@ -370,11 +461,12 @@ class FridayCondor:
         rec = {k: v for k, v in p.items() if k not in ("legs",)} | {"book": self.book, "legs": p["legs"], "settle_price": round(price, 2), "settle_source": source,
                                                                     "owed": round(owed, 4), "settle_fees": round(settle_fees, 4), "net": round(net, 2),
                                                                     "net_pct": round(net / self.state["capital"] * 100, 3), "closed": utc(now)}
+        rec["charges"] = trade_charges(rec, self.gst)
         self.eng.out.put(("opt_trade", rec))
         self.state["pos"] = None
         self.index_samples = []
         self._event(now, "SETTLE", f"expired with {self.asset} at {price:,.2f} ({source}): {'all legs worthless, full credit kept' if owed == 0 else f'paid {owed:.2f} per {self.asset}'}; "
-                    f"net {net:+,.2f} ({rec['net_pct']:+.2f}% of capital) after fees", {"net": net})
+                    f"net {net:+,.2f} ({rec['net_pct']:+.2f}% of capital) after fees & 18% GST", {"net": net, "charges": rec["charges"]})
         self._save()
 
     def view(self) -> dict:
@@ -384,7 +476,60 @@ class FridayCondor:
         s["next_entry_utc"] = utc(next_entry(now))
         s["next_entry_ist"] = datetime.fromtimestamp(next_entry(now) + 19800, timezone.utc).strftime("%a %d %b %H:%M IST")
         s["next_entry_in_h"] = round((next_entry(now) - now) / 3600, 1)
-        s["rule"] = RULE | {"hold_h": self.B["hold_h"], "expiry_days": self.B["expiry_days"], "leverage": round(self.lev, 2), "asset": self.asset, "k_short": self.ks, "k_wing": self.kw}
+        s["rule"] = RULE | {"hold_h": self.B["hold_h"], "expiry_days": self.B["expiry_days"], "leverage": round(self.lev, 2), "asset": self.asset,
+                            "k_short": self.ks, "k_wing": self.kw, "kind": self.B["kind"], "group": self.B.get("group", "base")}
         s["book"], s["book_name"], s["test"] = self.book, self.B["name"], self.B["test"]
         s["equity"] = s["cash"] + ((s["pos"] or {}).get("mark_pnl") or 0) + ((s["pos"] or {}).get("fees") or 0) if s["pos"] else s["cash"]
         return s
+
+
+def step_sweetspot(ss_books: list, now: float, cap_pct: float = SWEETSPOT_CAP_PCT):
+    """Step the 8 Sweet Spot option books together so combined weekly max loss stays <= cap_pct of current portfolio equity."""
+    if not ss_books:
+        return
+    day = utc(now)[:10]
+    entry = next_entry(now)
+    in_win = entry <= now < entry + RULE["window_min"] * 60
+    due = []
+    for b in ss_books:
+        if b.state["pos"]:
+            b.step(now)
+        elif in_win and b.state["last_entry_day"] != day:
+            due.append(b)
+    if not due:
+        return
+    base_cap = ss_books[0].state["capital"]
+    ss_equity = max(100.0, base_cap + sum(b.state["cash"] - b.state["capital"] for b in ss_books))
+    cache = {}
+    ready, skips = [], []
+    for b in due:
+        orig_fetch = b.fetch
+        def cached_fetch(url, _f=orig_fetch):
+            if url not in cache:
+                cache[url] = _f(url)
+            return cache[url]
+        with b.lock:
+            b.fetch = cached_fetch
+            try:
+                plan, skip = b.plan_entry(now, ref_capital=ss_equity)
+            except Exception as e:
+                plan, skip = None, (f"{type(e).__name__}: {e}", None)
+            finally:
+                b.fetch = orig_fetch
+        if plan:
+            ready.append((b, plan))
+        else:
+            skips.append((b, skip))
+    for b, skip in skips:
+        with b.lock:
+            b.state["last_entry_day"] = day
+            b._event(now, "NO_TRADE", skip[0], skip[1])
+            b._save()
+    total_raw = sum(pl["raw_max_loss"] for _, pl in ready)
+    limit = cap_pct / 100.0 * ss_equity
+    scale = min(1.0, limit / total_raw) if total_raw > 0 else 1.0
+    for b, pl in ready:
+        with b.lock:
+            b.state["last_entry_day"] = day
+            b.commit_entry(now, pl, scale=scale, cap_pct=cap_pct, portfolio_cap_pct=cap_pct if scale < 0.9999 else None)
+            b._save()

@@ -292,7 +292,8 @@ th.l, td.l { text-align: left; }
         <div style="font-size:12px;color:var(--muted)">Delta Exchange India · Automated Paper Portfolio</div>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:10px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <a href="/updated" class="switch-link" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:600">🌟 Updated (Sweet Spot)</a>
       <a href="/signals" class="switch-link">⚡ Pro Signals View</a>
       <a href="/options" class="switch-link">🔬 Research Lab View</a>
     </div>
@@ -302,13 +303,13 @@ th.l, td.l { text-align: left; }
   <div class="metrics-row">
     <div class="metric-card">
       <span>Account Balance</span>
-      <b id="m-balance">$10,381.08</b>
-      <i class="text-green">+3.81% (+$381.08 profit)</i>
+      <b id="m-balance">Loading…</b>
+      <i id="m-balance-sub" class="mute">Calculating live balance…</i>
     </div>
     <div class="metric-card">
       <span>Win Rate</span>
-      <b id="m-winrate">100%</b>
-      <i class="text-green">2 wins / 0 losses</i>
+      <b id="m-winrate">–</b>
+      <i id="m-winrate-sub" class="mute">Loading trades…</i>
     </div>
     <div class="metric-card">
       <span>Safety Risk Limit</span>
@@ -460,6 +461,26 @@ async function dvol(coin) {
 
 function renderHistory() {
   const books = (OPTIONS_DATA && OPTIONS_DATA.books) || [];
+  const allTrades = books.flatMap(b => b.trades || []);
+  const totalPnl = books.reduce((a, b) => a + ((b.live ? (b.live.equity - b.live.capital) : 0)), 0);
+  const totalEq = 10000 + totalPnl;
+  const totalWins = allTrades.filter(t => (t.net || 0) > 0).length;
+  const totalLosses = allTrades.filter(t => (t.net || 0) < 0).length;
+  const totalWr = allTrades.length ? Math.round(totalWins / allTrades.length * 100) : 0;
+  if ($("#m-balance")) {
+    $("#m-balance").textContent = `$${n(totalEq, 2)}`;
+    const balSub = $("#m-balance-sub");
+    if (balSub) {
+      balSub.className = totalPnl >= 0 ? "text-green" : "text-red";
+      balSub.textContent = `${totalPnl >= 0 ? "+" : "−"}${n(Math.abs(totalPnl / 100), 2)}% (${totalPnl >= 0 ? "+" : "−"}$${n(Math.abs(totalPnl), 2)} P&L)`;
+    }
+    $("#m-winrate").textContent = allTrades.length ? `${totalWr}%` : "–";
+    const wrSub = $("#m-winrate-sub");
+    if (wrSub) {
+      wrSub.className = totalWr >= 50 ? "text-green" : "text-red";
+      wrSub.textContent = `${totalWins} wins / ${totalLosses} losses`;
+    }
+  }
   const container = $("#simple-history");
   if (!container) return;
 
@@ -492,32 +513,36 @@ function renderHistory() {
     const trades = (b && b.trades) || [];
     const hasTrades = trades.length > 0;
     const net = trades.reduce((acc, t) => acc + (t.net || 0), 0);
+    const wins = trades.filter(t => (t.net || 0) > 0).length;
+    const wr = trades.length ? Math.round(wins / trades.length * 100) : 0;
 
     let details = "";
     if (hasTrades) {
       details = trades.map(t => {
         const roi = t.max_loss > 0 ? (t.net / t.max_loss * 100) : 0;
+        const isWin = (t.net || 0) >= 0;
+        const breached = (t.owed || 0) > 0;
         return `
           <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;margin-top:12px">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
               <b>Cycle: ${t.entry_time.slice(0, 10)} (${t.entry_ist || ""}) → Settled Saturday</b>
-              <span class="text-green" style="font-weight:700;font-size:16px">+${usd(t.net)} Profit</span>
+              <span class="${isWin ? "text-green" : "text-red"}" style="font-weight:700;font-size:16px">${isWin ? "+" : ""}${usd(t.net)} ${isWin ? "Profit" : "Loss"}</span>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;font-size:13px">
               <div style="background:var(--bg);padding:10px;border-radius:6px">
                 <span style="color:var(--muted)">1. The Trade:</span><br>
-                <b>Sold ${c.coin} Condor (${t.qty} contracts)</b><br>
-                Settled safely @ $${n(t.settle_price)}
+                <b>Sold ${c.coin} Condor (${t.qty} ${c.coin})</b><br>
+                ${breached ? `Settled outside wings @ $${n(t.settle_price)}` : `Settled safely @ $${n(t.settle_price)}`}
               </div>
               <div style="background:var(--bg);padding:10px;border-radius:6px">
                 <span style="color:var(--muted)">2. Investment / Max Risk:</span><br>
                 <b>$${n(t.max_loss, 2)}</b> (${n(t.max_loss_pct, 1)}% of capital)<br>
                 Gross premium: +$${n(t.credit * t.qty, 2)}
               </div>
-              <div style="background:#ecfdf5;padding:10px;border-radius:6px">
-                <span style="color:var(--green)">3. The Outcome:</span><br>
-                <b class="text-green">+$${n(t.net, 2)} Net Profit</b><br>
-                <span class="text-green">+${n(roi, 1)}% return on risk</span>
+              <div style="background:${isWin ? "#ecfdf5" : "#fef2f2"};padding:10px;border-radius:6px">
+                <span style="color:${isWin ? "var(--green)" : "var(--red)"}">3. The Outcome:</span><br>
+                <b class="${isWin ? "text-green" : "text-red"}">${isWin ? "+" : "−"}$${n(Math.abs(t.net), 2)} Net ${isWin ? "Profit" : "Loss"}</b><br>
+                <span class="${isWin ? "text-green" : "text-red"}">${roi >= 0 ? "+" : "−"}${n(Math.abs(roi), 1)}% return on risk</span>
               </div>
             </div>
           </div>
@@ -539,7 +564,7 @@ function renderHistory() {
             <p>${c.desc}</p>
           </div>
           <div>
-            ${hasTrades ? `<span class="strategy-status-tag active">+$${n(net, 2)} Total Profit · 100% Win</span>` : `<span class="strategy-status-tag">Ready on Signals</span>`}
+            ${hasTrades ? `<span class="strategy-status-tag ${net >= 0 ? "active" : ""}" style="${net >= 0 ? "" : "background:#fef2f2;color:#ef4444"}">${net >= 0 ? "+" : "−"}$${n(Math.abs(net), 2)} Total · ${wr}% Win</span>` : `<span class="strategy-status-tag">Ready on Signals</span>`}
           </div>
         </div>
         <div class="strategy-body">

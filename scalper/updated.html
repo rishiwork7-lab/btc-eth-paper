@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Updated Strategies · Sweet Spot + Taxes</title>
+<style>
+:root{color-scheme:light;--bg:#f7f8fb;--card:#ffffff;--ink:#14171c;--mute:#5f6875;--line:#e3e7ee;--up:#0b8a4a;--down:#cc2b22;--accent:#1f5eea;--warn:#a35a00;--chip:#eaf0ff;--ss:#0f766e;--ssbg:#ecfdf5;--tax:#7c2d12;--taxbg:#fff7ed}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:1320px;margin:0 auto;padding:16px}a{color:var(--accent)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:12px}h1{font-size:21px;margin:0}h2{font-size:15px;margin:0 0 10px}h3{font-size:15px;margin:0}
+.badge{background:var(--ssbg);color:var(--ss);border:1px solid #99f6e4;border-radius:999px;padding:2px 10px;font-weight:600;font-size:12px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}nav a{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 14px;text-decoration:none;font-weight:500}
+nav a.on{border-color:var(--ss);background:var(--ssbg);color:var(--ss);font-weight:600}
+.note{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ss);border-radius:8px;padding:10px 14px;margin-bottom:14px}.note p{margin:4px 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}.tile>span{display:block;color:var(--mute);font-size:12px}
+.tile b{display:block;font-size:19px;margin:2px 0}.tile i{font-style:normal;color:var(--mute);font-size:12px;display:block}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}.grid2>*{min-width:0}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;white-space:nowrap}
+th{color:var(--mute);font-weight:500;font-size:12px}td.l,th.l{text-align:left;white-space:normal}.wide{overflow-x:auto}
+.up{color:var(--up)}.down{color:var(--down)}.mute{color:var(--mute)}.warn{color:var(--warn)}
+.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip.ok{background:#e6f5ec;color:#0b6b3a}.chip.wait{background:#eaf0ff;color:#1f5eea}.chip.warn{background:#fff3e0;color:#8a4b00}.chip.loss{background:#fdecea;color:#a82018}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.ctl select,.ctl input{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit}
+.tax-box{background:var(--taxbg);border:1px solid #fed7aa;border-radius:10px;padding:14px;margin-bottom:14px}
+.tax-box h2{color:var(--tax);margin-bottom:8px}
+.waterfall{width:100%;max-width:720px}
+.waterfall tr.tot td{border-top:2px solid var(--ink);border-bottom:none;font-weight:700;font-size:14px;padding-top:8px}
+.waterfall tr.sub td{background:#fff;font-weight:600}
+details.book-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff}
+details.book-card summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-weight:600}
+details.book-card summary::-webkit-details-marker{display:none}
+.book-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:400;font-size:13px}
+.act{display:inline-block;border-radius:4px;padding:0 5px;font-size:11px;font-weight:700}.act.sell{background:#fff3e0;color:#8a4b00}.act.buy{background:#eaf0ff;color:#1f5eea}
+.empty{color:var(--mute);padding:8px 0}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}main{padding:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Updated Strategies · Sweet Spot Live Paper Book</h1>
+  <span class="badge">PAPER · 8 Sleeves (C3 + C6 + C2 + C1) · 12% Weekly Risk Cap · Full Fee + GST + Tax Tracking</span>
+</header>
+<nav>
+  <a href="/options">Overview</a>
+  <a href="/coin/BTC">BTC</a>
+  <a href="/coin/ETH">ETH</a>
+  <a href="/advisor">1-min advisor</a>
+  <a href="/breakout">Breakout scalp</a>
+  <a href="/deploy">Deploy strategies</a>
+  <a href="/signals">Signals</a>
+  <a href="/updated" class="on">Updated (Sweet Spot)</a>
+  <a href="/simple" style="background:#2563eb;color:#fff;border-color:#2563eb;font-weight:600">✨ Simple View</a>
+</nav>
+
+<div class="note" id="note">
+  <p><b>What this page tests live:</b> Instead of only running two symmetric Iron Condors (which crash together on nights like Dec 4–5), this dedicated <b>$10,000 Sweet Spot paper portfolio</b> deploys all <b>8 E21 sleeves</b> (58% Trend Spreads <code>C3/C6</code> + 42% Condors <code>C1/C2</code> across BTC &amp; ETH) with a strict <b>12.0% combined weekly max-loss cap</b> across all 8 positions and complete <b>Delta Exchange charges + Indian tax accounting</b>.</p>
+  <p id="live-status" class="mute">Connecting to live paper state &amp; Delta Exchange prices…</p>
+</div>
+
+<div class="tiles" id="tiles"></div>
+
+<!-- Tax & Charges Ledger -->
+<div class="tax-box" id="tax-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+    <div>
+      <h2 style="margin:0">Indian Tax &amp; Exchange Charges Breakdown (Realized Paper Trades)</h2>
+      <div class="mute" style="font-size:12px">Tracks Delta Exchange India base fees, 18% GST on fees, 0% F&amp;O TDS, and Income Tax provision.</div>
+    </div>
+    <div class="ctl" style="margin:0">
+      <label for="tax-regime" style="font-size:12px;font-weight:600;color:var(--tax)">Tax Regime:</label>
+      <select id="tax-regime">
+        <option value="fo_30">India F&amp;O Slab — 30% + 4% Cess (31.2%, losses offset)</option>
+        <option value="fo_20">India F&amp;O Slab — 20% + 4% Cess (20.8%, losses offset)</option>
+        <option value="fo_10">India F&amp;O Slab — 10% + 4% Cess (10.4%, losses offset)</option>
+        <option value="vda_30">Strict VDA Comparison — 31.2% on wins ONLY (no loss offset/fee ded.)</option>
+        <option value="none">Pre-Tax Only (0% Tax)</option>
+      </select>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="wide"><table class="waterfall" id="tax-waterfall"></table></div>
+    <div style="background:#fff;border:1px solid #fed7aa;border-radius:8px;padding:12px;font-size:13px">
+      <b style="color:var(--tax)">How Charges &amp; Taxes Work on Delta Exchange India (F&amp;O):</b>
+      <ul style="margin:6px 0 0;padding-left:18px;line-height:1.55">
+        <li><b>Exchange Option Fee:</b> <code>min(0.01% × notional, 3.5% × premium)</code> on every leg at entry, and again on any ITM settled leg at expiry.</li>
+        <li><b>18% GST:</b> Charged on all exchange trading &amp; settlement fees (auto-deducted from cash balance).</li>
+        <li><b>1% TDS (Sec 194S):</b> <b>0% ($0.00)</b> on INR-settled Crypto Futures &amp; Options derivatives (unlike Spot VDA).</li>
+        <li><b>Income Tax:</b> Delta India Options/F&amp;O profits are normally taxed as <b>business income at slab rate + 4% cess</b> (allowing losses to offset profits). Use the selector to compare with strict 31.2% VDA treatment.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- This Week Live Signal / Active Portfolio Preview -->
+<div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <div>
+      <h2 style="margin:0">This Week's 8-Sleeve Sweet Spot Plan (12% Combined Weekly Risk Cap)</h2>
+      <span class="mute" style="font-size:12px" id="signal-sub">Loading live BTC/ETH prices, DVOL, 20-day moving average, and capped contract quantities…</span>
+    </div>
+    <span class="chip wait" id="cap-pill">Cap: 12.0%</span>
+  </div>
+  <div class="wide">
+    <table>
+      <thead>
+        <tr>
+          <th class="l">Book / Strategy</th>
+          <th class="l">Side / Direction</th>
+          <th>Status</th>
+          <th class="l">Strikes (Sold / Wing)</th>
+          <th>Contracts</th>
+          <th>Gross Credit</th>
+          <th>Entry Fee + 18% GST</th>
+          <th>Max Loss (12% Cap)</th>
+          <th>Est. Net (Pre-Tax)</th>
+          <th>Est. After Tax</th>
+        </tr>
+      </thead>
+      <tbody id="week-rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 8 Books Live Performance & Closed Trades -->
+<div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <div>
+      <h2 style="margin:0">All 8 Live Paper Books — Trade History, Charges &amp; Logs</h2>
+      <span class="mute" style="font-size:12px">Click any strategy below to inspect every settled trade's Trade Details, Fees, 18% GST, Income Tax, and Bot Events.</span>
+    </div>
+  </div>
+  <div id="books-list">Loading 8 Sweet Spot books…</div>
+</div>
+
+<!-- Backtest Benchmark Comparison -->
+<div class="panel">
+  <h2>Why This Recipe? Historical Benchmark (2020–2026, 360 Weeks, −15% Delta Haircut)</h2>
+  <div class="wide">
+    <table id="bench-table"></table>
+  </div>
+</div>
+
+</main>
+<script src="signals_core.js"></script>
+<script>
+const SG = window.Signals;
+const DELTA = "https://api.india.delta.exchange", DERIBIT = "https://www.deribit.com/api/v2/public";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const n = (x, d = 2) => x == null || isNaN(x) ? "–" : Number(x).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const usd = (x, d = 2) => x == null || isNaN(x) ? "–" : `<span class="${x > 0 ? "up" : x < 0 ? "down" : ""}">${x < 0 ? "−" : x > 0 ? "+" : ""}$${n(Math.abs(x), d)}</span>`;
+const usdPlain = (x, d = 2) => x == null || isNaN(x) ? "–" : (x < 0 ? "−$" : "$") + n(Math.abs(x), d);
+const pct = (x, d = 1) => x == null || isNaN(x) ? "–" : `<span class="${x > 0 ? "up" : x < 0 ? "down" : ""}">${x > 0 ? "+" : x < 0 ? "−" : ""}${n(Math.abs(x), d)}%</span>`;
+
+let SS_DATA = null;
+let LIVE_MARKET = null;
+
+const TAX_MODES = {
+  fo_30:  {label: "F&O Business (30% + 4% Cess = 31.2%)", rate: 0.312, vda: false},
+  fo_20:  {label: "F&O Business (20% + 4% Cess = 20.8%)", rate: 0.208, vda: false},
+  fo_10:  {label: "F&O Business (10% + 4% Cess = 10.4%)", rate: 0.104, vda: false},
+  vda_30: {label: "Strict VDA (31.2% on winning trades only, no loss/fee deduction)", rate: 0.312, vda: true},
+  none:   {label: "Pre-Tax (0%)", rate: 0.0, vda: false},
+};
+
+const BOOK_META = {
+  "ss-c3-btc": {code: "C3", coin: "BTC", sizeX: 1.49},
+  "ss-c3-eth": {code: "C3", coin: "ETH", sizeX: 1.76},
+  "ss-c6-btc": {code: "C6", coin: "BTC", sizeX: 1.93},
+  "ss-c6-eth": {code: "C6", coin: "ETH", sizeX: 1.82},
+  "ss-c2-btc": {code: "C2", coin: "BTC", sizeX: 1.42},
+  "ss-c2-eth": {code: "C2", coin: "ETH", sizeX: 1.31},
+  "ss-c1-btc": {code: "C1", coin: "BTC", sizeX: 1.22},
+  "ss-c1-eth": {code: "C1", coin: "ETH", sizeX: 1.07},
+};
+
+function computeTaxForTrades(trades, modeKey) {
+  const m = TAX_MODES[modeKey] || TAX_MODES.fo_30;
+  let gross = 0, feeBase = 0, gst = 0, charges = 0, preTax = 0, vdaTax = 0;
+  for (const t of trades) {
+    const c = t.charges || {};
+    const g = c.gross_pnl != null ? c.gross_pnl : ((t.credit || 0) - (t.owed || 0)) * (t.qty || 0);
+    const fb = c.total_fee_base != null ? c.total_fee_base : ((t.fees || 0) + (t.settle_fees || 0)) / 1.18;
+    const gs = c.total_gst != null ? c.total_gst : ((t.fees || 0) + (t.settle_fees || 0)) - fb;
+    const ch = c.total_charges != null ? c.total_charges : fb + gs;
+    gross += g;
+    feeBase += fb;
+    gst += gs;
+    charges += ch;
+    preTax += (t.net || 0);
+    if (m.vda && g > 0) vdaTax += g * m.rate;
+  }
+  const tax = m.vda ? vdaTax : Math.max(0, preTax) * m.rate;
+  return {
+    gross, feeBase, gst, charges, tds: 0.0, preTax, tax,
+    afterTax: preTax - tax,
+    lossCarryForward: (!m.vda && preTax < 0) ? Math.abs(preTax) : 0.0,
+    mode: m,
+  };
+}
+
+function tradeTaxImpact(t, modeKey) {
+  const m = TAX_MODES[modeKey] || TAX_MODES.fo_30;
+  const c = t.charges || {};
+  const g = c.gross_pnl != null ? c.gross_pnl : ((t.credit || 0) - (t.owed || 0)) * (t.qty || 0);
+  if (m.vda) return g > 0 ? g * m.rate : 0;
+  return (t.net || 0) * m.rate;   // positive = tax on profit; negative = tax shield / offset from loss
+}
+
+async function j(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  return r.json();
+}
+
+async function fetchLiveMarket() {
+  if (!SG) return null;
+  const now = Date.now(), entry = SG.entryTime(now), ph = SG.phase(now);
+  const M = {};
+  for (const coin of SG.COINS) {
+    try {
+      const day0 = Math.floor(entry / 86400e3) * 86400;
+      const [tRes, dRes, cRes, chRes] = await Promise.all([
+        j(`${DELTA}/v2/tickers/${coin}USD`),
+        j(`${DERIBIT}/get_volatility_index_data?currency=${coin}&start_timestamp=${now - 6 * 3600e3}&end_timestamp=${now}&resolution=3600`),
+        j(`${DELTA}/v2/history/candles?resolution=1d&symbol=${SG.INDEX[coin]}&start=${day0 - 21 * 86400}&end=${day0}`),
+        j(`${DELTA}/v2/tickers?contract_types=call_options,put_options&underlying_asset_symbols=${coin}`),
+      ]);
+      const dData = (dRes.result && dRes.result.data) || [];
+      const dvol = dData.length ? +dData[dData.length - 1][4] : 60.0;
+      const cRows = (cRes.result || []).filter(x => x.time >= day0 - 20 * 86400 && x.time <= day0 - 86400).map(x => +x.close);
+      const avg20 = cRows.length === 20 ? cRows.reduce((a, b) => a + b, 0) / 20 : null;
+      const chain = {};
+      for (const r of (chRes.result || [])) {
+        chain[r.symbol] = {
+          mark: +r.mark_price,
+          bid: r.quotes && r.quotes.best_bid != null ? +r.quotes.best_bid : null,
+          ask: r.quotes && r.quotes.best_ask != null ? +r.quotes.best_ask : null,
+        };
+      }
+      M[coin] = {spot: +tRes.result.spot_price, dvol, avg20, chain, entry};
+    } catch (e) {
+      M[coin] = {spot: null, dvol: null, avg20: null, chain: {}, entry, error: e.message};
+    }
+  }
+  return {now, entry, ph, M};
+}
+
+function renderDashboard() {
+  if (!SS_DATA) return;
+  const P = SS_DATA.portfolio;
+  const books = SS_DATA.books || [];
+  const modeKey = $("#tax-regime").value;
+  const allTrades = books.flatMap(b => b.trades || []);
+  const tx = computeTaxForTrades(allTrades, modeKey);
+  const openRiskPct = P.capital > 0 ? (P.open_risk / P.equity * 100) : 0;
+  const winRate = P.trades_count ? (P.wins / P.trades_count * 100) : null;
+  const afterTaxEq = P.capital + tx.afterTax + P.open_pnl;
+
+  const statusTxt = LIVE_MARKET && LIVE_MARKET.M.BTC && LIVE_MARKET.M.BTC.spot
+    ? `Live prices from Delta Exchange: BTC $${n(LIVE_MARKET.M.BTC.spot, 0)} (DVOL ${n(LIVE_MARKET.M.BTC.dvol, 1)}%) · ETH $${n(LIVE_MARKET.M.ETH.spot, 0)} (DVOL ${n(LIVE_MARKET.M.ETH.dvol, 1)}%) · Next Friday entry: ${books[0] ? esc(books[0].live.next_entry_ist) : "Fri 23:30 IST"}.`
+    : `Next Friday entry: ${books[0] ? esc(books[0].live.next_entry_ist) : "Fri 23:30 IST"}.`;
+  $("#live-status").innerHTML = statusTxt;
+
+  $("#tiles").innerHTML = [
+    ["Pre-Tax Equity", usdPlain(P.equity), `P&L ${usd(P.pre_tax_net)} (${pct(P.pre_tax_net / P.capital * 100)})`],
+    ["Exchange Fees + 18% GST", `<span class="${tx.charges > 0 ? "down" : ""}">−$${n(tx.charges, 2)}</span>`, `Base $${n(tx.feeBase, 2)} + GST $${n(tx.gst, 2)} · TDS $0`],
+    ["Est. Post-Tax Equity", usdPlain(afterTaxEq), `Tax ${tx.tax > 0 ? "−$" + n(tx.tax, 2) : "$0.00"} (${esc(tx.mode.label.split("—")[0].trim())})`],
+    ["Weekly Risk Limit (12% Cap)", `<b>$${n(P.open_risk, 0)}</b> / $${n(P.weekly_cap_usd, 0)}`, `${n(openRiskPct, 1)}% open now (max 12.0%)`],
+    ["Paper Trades", `${P.trades_count} closed`, winRate == null ? "Starts this Friday 23:30 IST" : `${P.wins} wins / ${P.losses} losses (${n(winRate, 0)}% win)`],
+    ["Backtest Sweet Spot (2020–26)", `<span class="up">+38.0% CAGR</span>`, `Max DD 15.6% · Sharpe 2.78 · Worst −11.5%`],
+  ].map(([t, b, i]) => `<div class="tile"><span>${t}</span><b>${b}</b><i>${i}</i></div>`).join("");
+
+  // Tax Waterfall
+  $("#tax-waterfall").innerHTML = `
+    <tbody>
+      <tr><td class="l">Gross Trading Profit / Loss (Premiums − Expiry Payouts)</td><td><b>${usd(tx.gross)}</b></td></tr>
+      <tr><td class="l">− Delta Exchange Base Fees (Entry + ITM Settlement)</td><td class="down">−$${n(tx.feeBase, 2)}</td></tr>
+      <tr><td class="l">− 18% GST on Exchange Fees</td><td class="down">−$${n(tx.gst, 2)}</td></tr>
+      <tr><td class="l">− 1% TDS (Sec 194S — INR Crypto F&amp;O Options)</td><td>$0.00 <span class="mute">(Exempt)</span></td></tr>
+      <tr class="sub"><td class="l">= Net Pre-Tax Paper P&amp;L (Actual Cash Change)</td><td>${usd(tx.preTax)}</td></tr>
+      <tr><td class="l">− Estimated Tax Provision (${esc(tx.mode.label)})</td><td class="${tx.tax > 0 ? "down" : "mute"}">${tx.tax > 0 ? "−$" + n(tx.tax, 2) : "$0.00"}${tx.lossCarryForward > 0 ? ` <span class="mute">(Loss carry-fwd: $${n(tx.lossCarryForward, 2)})</span>` : ""}</td></tr>
+      <tr class="tot"><td class="l">= Take-Home Post-Tax Net Profit</td><td>${usd(tx.afterTax)} <span class="mute" style="font-weight:400">(Equity ${usdPlain(P.capital + tx.afterTax)})</span></td></tr>
+    </tbody>
+  `;
+
+  // Weekly Live Plan / Active Positions
+  renderWeekPlan(books, P, modeKey);
+
+  // Strategy Cards
+  $("#books-list").innerHTML = books.map(b => renderBookCard(b, modeKey)).join("");
+
+  // Backtest Benchmark Table
+  const bt = SS_DATA.backtest || {};
+  const s7 = bt.sweet_spot_2020_26 || {}, s4 = bt.sweet_spot_2023_26 || {};
+  const yrs = Object.entries(bt.years_pct || {}).map(([y, v]) => `${y}: <b class="${v >= 0 ? "up" : "down"}">+${n(v, 1)}%</b>`).join(" · ");
+  $("#bench-table").innerHTML = `
+    <thead><tr><th class="l">Period</th><th>CAGR / yr</th><th>Simple / yr</th><th>Max Drawdown</th><th>Worst Week</th><th>Sharpe</th><th>Calmar</th><th class="l">Calendar Years (Compounded)</th></tr></thead>
+    <tbody>
+      <tr><td class="l"><b>2020–2026 (360 wks, −15% haircut)</b></td><td class="up"><b>+${n(s7.cagr_pct, 1)}%</b></td><td>+${n(s7.simple_yr_pct, 1)}%</td><td>−${n(s7.max_dd_pct, 1)}%</td><td>${n(s7.worst_wk_pct, 1)}%</td><td><b>${n(s7.sharpe, 2)}</b></td><td>${n(s7.calmar, 2)}</td><td class="l">${yrs}</td></tr>
+      <tr><td class="l"><b>2023–2026 (Out-of-Sample)</b></td><td class="up"><b>+${n(s4.cagr_pct, 1)}%</b></td><td>+${n(s4.simple_yr_pct, 1)}%</td><td>−${n(s4.max_dd_pct, 1)}%</td><td>${n(s4.worst_wk_pct, 1)}%</td><td><b>${n(s4.sharpe, 2)}</b></td><td>${n(s4.calmar, 2)}</td><td class="l">Avg Win <b>+${n(s7.avg_win_pct, 2)}%</b> / Avg Loss <b>${n(s7.avg_loss_pct, 2)}%</b></td></tr>
+    </tbody>
+  `;
+}
+
+function renderWeekPlan(books, P, modeKey) {
+  const mMode = TAX_MODES[modeKey] || TAX_MODES.fo_30;
+  const capPct = P.weekly_cap_pct || 12.0;
+  const openBooks = books.filter(b => b.live && b.live.pos);
+  if (openBooks.length > 0) {
+    $("#cap-pill").textContent = `LIVE OPEN (${openBooks.length}/8) · Cap ${capPct}%`;
+    $("#cap-pill").className = "chip ok";
+    $("#signal-sub").textContent = "Positions currently open in paper trading (with real entry fills, 18% GST fees, and capped max risk).";
+  } else {
+    $("#cap-pill").textContent = `PREVIEW · Capped <= ${capPct}% ($${n(P.equity * capPct / 100, 0)})`;
+    $("#cap-pill").className = "chip wait";
+    $("#signal-sub").textContent = `Simulated for next Friday 23:30 IST using live Delta Exchange prices & 12% combined weekly cap across all 8 books.`;
+  }
+
+  // Compute live signals for preview books using SG (signals_core.js)
+  let previewMap = {};
+  let scaleInfo = 1.0;
+  if (SG && LIVE_MARKET && LIVE_MARKET.M) {
+    const cap = P.equity || P.capital;
+    const rawPos = [];
+    for (const [bookId, meta] of Object.entries(BOOK_META)) {
+      const strat = SG.STRATS.find(s => s.code === meta.code);
+      const m = LIVE_MARKET.M[meta.coin];
+      if (!strat || !m || !m.spot || !m.dvol) {
+        previewMap[bookId] = {error: (m && m.error) || "Market data loading…"};
+      } else {
+        const pos = SG.buildPosition(strat, meta.coin, m, cap, meta.sizeX);
+        pos._bookId = bookId;
+        rawPos.push(pos);
+        previewMap[bookId] = pos;
+      }
+    }
+    const ok = rawPos.filter(p => !p.error && p.contracts > 0);
+    const total = ok.reduce((a, p) => a + p.maxLoss, 0);
+    const limit = (capPct / 100.0) * cap;
+    scaleInfo = total > limit ? limit / total : 1.0;
+    if (scaleInfo < 1) {
+      for (const p of ok) {
+        const c = Math.floor(p.contracts * scaleInfo + 1e-9);
+        const r = p.contracts ? c / p.contracts : 0;
+        p.capped = true;
+        p.contracts = c;
+        p.units = c * SG.CONTRACT[p.coin];
+        p.maxLoss *= r;
+        if (p.fees != null) p.fees *= r;
+        if (p.creditUsd != null) p.creditUsd *= r;
+      }
+    }
+  }
+
+  let totCredit = 0, totFees = 0, totRisk = 0, totPre = 0, totPost = 0;
+  const rowsHtml = books.map(b => {
+    const L = b.live, id = L.book, meta = BOOK_META[id] || {};
+    const pos = L.pos;
+    if (pos) {
+      const crUsd = pos.credit * pos.qty;
+      const eFees = pos.fees || 0;
+      const eBase = pos.entry_fee_base != null ? pos.entry_fee_base : eFees / 1.18;
+      const eGst = pos.entry_gst != null ? pos.entry_gst : eFees - eBase;
+      const maxL = pos.max_loss || 0;
+      const estPre = crUsd - eFees;
+      const estPost = estPre - Math.max(0, mMode.vda ? crUsd : estPre) * mMode.rate;
+      totCredit += crUsd; totFees += eFees; totRisk += maxL; totPre += estPre; totPost += estPost;
+      const dir = pos.trend ? (pos.trend.up ? '<span class="up">Put spread (↑)</span>' : '<span class="down">Call spread (↓)</span>') : 'Iron condor (both)';
+      const strikes = pos.legs.map(l => `${l.side === "sell" ? "−" : "+"}${n(l.strike, 0)}${l.call ? "C" : "P"}`).join(" ");
+      return `<tr>
+        <td class="l"><b>${esc(L.book_name)}</b><br><span class="mute">${meta.sizeX}× E21</span></td>
+        <td class="l">${dir}</td>
+        <td><span class="chip ok">OPEN</span></td>
+        <td class="l"><code>${esc(strikes)}</code></td>
+        <td><b>${n(pos.qty, 3)} ${meta.coin}</b></td>
+        <td>+$${n(crUsd, 2)}</td>
+        <td>−$${n(eFees, 2)}<br><span class="mute" style="font-size:11px">Fee $${n(eBase, 2)} + GST $${n(eGst, 2)}</span></td>
+        <td><b>$${n(maxL, 2)}</b> (${n(maxL / P.equity * 100, 1)}%)</td>
+        <td>${usd(pos.mark_pnl != null ? pos.mark_pnl : estPre)}<br><span class="mute" style="font-size:11px">${pos.mark_pnl != null ? "Open Mark" : "If inside"}</span></td>
+        <td>${usd(estPost)}</td>
+      </tr>`;
+    }
+    const pv = previewMap[id];
+    if (!pv || pv.error) {
+      return `<tr><td class="l"><b>${esc(L.book_name)}</b></td><td class="l mute">${L.rule.kind === "spread" ? "Trend spread" : "Condor"}</td><td><span class="chip wait">WAITING</span></td><td class="l mute" colspan="7">${esc((pv && pv.error) || "Loading live Delta options chain…")}</td></tr>`;
+    }
+    const crUsd = pv.creditUsd;
+    const eFees = pv.fees;
+    const eBase = eFees != null ? eFees / 1.18 : null;
+    const eGst = eFees != null ? eFees - eBase : null;
+    const estPre = crUsd != null && eFees != null ? crUsd - eFees : null;
+    const estPost = estPre != null ? estPre - Math.max(0, mMode.vda ? crUsd : estPre) * mMode.rate : null;
+    if (crUsd != null) totCredit += crUsd;
+    if (eFees != null) totFees += eFees;
+    if (pv.maxLoss != null) totRisk += pv.maxLoss;
+    if (estPre != null) totPre += estPre;
+    if (estPost != null) totPost += estPost;
+    const dir = pv.s.kind === "trend" ? (pv.up ? '<span class="up">Put spread (↑ trend)</span>' : '<span class="down">Call spread (↓ trend)</span>') : 'Iron condor (both)';
+    const strikes = pv.legs.map(l => `${l.side === "sell" ? "−" : "+"}${n(l.strike, 0)}${l.call ? "C" : "P"}`).join(" ");
+    const chipTxt = pv.listed ? (pv.capped ? "PREVIEW (CAPPED)" : "PREVIEW") : "EST. GRID";
+    return `<tr>
+      <td class="l"><b>${esc(L.book_name)}</b><br><span class="mute">${meta.sizeX}× E21</span></td>
+      <td class="l">${dir}</td>
+      <td><span class="chip ${pv.capped ? "warn" : "wait"}">${chipTxt}</span></td>
+      <td class="l"><code>${esc(strikes)}</code></td>
+      <td><b>${n(pv.contracts, 0)}</b> (${n(pv.units, 3)} ${meta.coin})</td>
+      <td>${crUsd != null ? "+$" + n(crUsd, 2) : "–"}</td>
+      <td>${eFees != null ? `−$${n(eFees, 2)}<br><span class="mute" style="font-size:11px">Fee $${n(eBase, 2)} + GST $${n(eGst, 2)}</span>` : "–"}</td>
+      <td><b>$${n(pv.maxLoss, 2)}</b> (${n(pv.maxLoss / (P.equity || P.capital) * 100, 1)}%)</td>
+      <td>${estPre != null ? usd(estPre) : "–"}</td>
+      <td>${estPost != null ? usd(estPost) : "–"}</td>
+    </tr>`;
+  }).join("");
+
+  const totRow = `<tr style="background:#f8fafc;font-weight:700">
+    <td class="l" colspan="5">Combined 8-Sleeve Total ${scaleInfo < 1 ? `<span class="warn" style="font-weight:500">(scaled ×${n(scaleInfo, 2)} to fit ${capPct}% risk cap)</span>` : `(within ${capPct}% cap)`}</td>
+    <td>+$${n(totCredit, 2)}</td>
+    <td class="down">−$${n(totFees, 2)}</td>
+    <td><b>$${n(totRisk, 2)}</b> (${n(totRisk / (P.equity || P.capital) * 100, 1)}%)</td>
+    <td>${usd(totPre)}</td>
+    <td>${usd(totPost)}</td>
+  </tr>`;
+
+  $("#week-rows").innerHTML = rowsHtml + totRow;
+}
+
+function renderBookCard(b, modeKey) {
+  const L = b.live, trades = b.trades || [];
+  const pnl = L.equity - L.capital;
+  const tx = computeTaxForTrades(trades, modeKey);
+  const statusChip = L.pos
+    ? `<span class="chip ok">OPEN · Mark ${usd(L.pos.mark_pnl)}</span>`
+    : `<span class="chip wait">Next: ${esc(L.next_entry_ist)}</span>`;
+
+  const tradesTable = trades.length
+    ? `<div class="wide"><table>
+        <thead><tr><th class="l">Friday</th><th class="l">Strikes &amp; Qty</th><th>Spot → Settle</th><th>Max Risk</th><th>Gross P&amp;L</th><th>Fee</th><th>18% GST</th><th>TDS</th><th>Pre-Tax Net</th><th>Tax Impact</th><th>After-Tax Net</th></tr></thead>
+        <tbody>${trades.map(t => {
+          const c = t.charges || {};
+          const taxImp = tradeTaxImpact(t, modeKey);
+          const afterTx = (t.net || 0) - taxImp;
+          const strikes = (t.legs || []).map(l => `${l.side === "sell" ? "−" : "+"}${n(l.strike, 0)}${l.call ? "C" : "P"}`).join(" ");
+          return `<tr>
+            <td class="l">${esc((t.entry_time || "").slice(0, 10))}</td>
+            <td class="l"><b>${n(t.qty, 3)}</b> · <code>${esc(strikes)}</code></td>
+            <td>$${n(t.spot, 0)} → $${n(t.settle_price, 0)}</td>
+            <td>$${n(t.max_loss, 2)}</td>
+            <td>${usd(c.gross_pnl)}</td>
+            <td class="down">−$${n(c.total_fee_base, 2)}</td>
+            <td class="down">−$${n(c.total_gst, 2)}</td>
+            <td>$0.00</td>
+            <td><b>${usd(t.net)}</b></td>
+            <td class="${taxImp > 0 ? "down" : taxImp < 0 ? "up" : "mute"}">${taxImp > 0 ? "−$" + n(taxImp, 2) : taxImp < 0 ? "+$" + n(Math.abs(taxImp), 2) + " shield" : "$0.00"}</td>
+            <td><b>${usd(afterTx)}</b></td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table></div>`
+    : `<div class="empty">No settled paper trade yet. First entry triggers this Friday at <b>23:30 IST (18:00 UTC)</b>.</div>`;
+
+  const evRows = (L.events || []).length
+    ? `<div class="wide" style="max-height:220px;overflow:auto;margin-top:8px"><table><tbody>${L.events.slice().reverse().map(e => `<tr><td class="l" style="white-space:nowrap">${esc(e.time_ist)}<br><span class="mute">${esc(e.time.slice(0, 10))}</span></td><td class="l"><b>${esc(e.kind)}</b></td><td class="l">${esc(e.text)}</td></tr>`).join("")}</tbody></table></div>`
+    : `<div class="empty">Waiting for first Friday run.</div>`;
+
+  return `<details class="book-card">
+    <summary>
+      <div>
+        <span>${esc(L.book_name)}</span>
+        <span class="mute" style="font-weight:400;font-size:12px;margin-left:8px">${esc(b.live.test || "")}</span>
+      </div>
+      <div class="book-meta">
+        ${statusChip}
+        <span>Pre-Tax: <b>${usd(pnl)}</b></span>
+        <span>Charges: <span class="down">−$${n(tx.charges, 2)}</span></span>
+        <span>After-Tax: <b>${usd(tx.afterTax)}</b></span>
+        <span class="mute">(${trades.length} trades) ▾</span>
+      </div>
+    </summary>
+    <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+      <h3 style="margin-bottom:6px">Closed Paper Trades (with Charges &amp; Taxing)</h3>
+      ${tradesTable}
+      <h3 style="margin:12px 0 4px">Agent Decision Log</h3>
+      ${evRows}
+    </div>
+  </details>`;
+}
+
+async function init() {
+  try {
+    SS_DATA = await j("/api/sweetspot");
+    renderDashboard();
+    LIVE_MARKET = await fetchLiveMarket();
+    renderDashboard();
+  } catch (e) {
+    $("#live-status").innerHTML = `<span class="down">Error loading Sweet Spot data: ${esc(e.message)}</span>`;
+  }
+}
+
+$("#tax-regime").addEventListener("change", () => renderDashboard());
+init();
+setInterval(async () => {
+  LIVE_MARKET = await fetchLiveMarket();
+  renderDashboard();
+}, 60000);
+</script>
+</body>
+</html>

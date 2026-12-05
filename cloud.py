@@ -28,9 +28,9 @@ from run import API, get, products  # noqa: E402
 from scalper.advisor import SYMBOLS, Advisor, utc  # noqa: E402
 from scalper.engine import Engine  # noqa: E402
 from scalper.futures import DipBuyer  # noqa: E402
-from scalper.options import RUNNING, FridayCondor  # noqa: E402
+from scalper.options import RUNNING, SS_RUNNING, FridayCondor, step_sweetspot  # noqa: E402
 from scalper.r3 import BE_LEVERAGE, BE_WEIGHTS  # noqa: E402
-from scalper.server import options_payload  # noqa: E402
+from scalper.server import options_payload, sweetspot_payload  # noqa: E402
 
 SITE = ROOT / "site"
 # Friday, seconds after 00:00 UTC: any run that starts in here stays up, stepping every 15 s, until the 18:00-18:10 UTC condor
@@ -61,17 +61,22 @@ def in_entry_window(now: float) -> bool:
     return d.weekday() == 4 and ENTRY_WINDOW[0] <= s < ENTRY_WINDOW[1]
 
 
-def step_books(eng: Engine, books: list):
+def step_books(eng: Engine, books: list, ss_books: list | None = None):
     refresh_quotes(eng)
     for b in books:
         try:
             b.step(time.time())
         except Exception as e:  # recorded on the book's page, never silent
             b._event(time.time(), "ERROR", f"{type(e).__name__}: {e}")
+    if ss_books:
+        try:
+            step_sweetspot(ss_books, time.time())
+        except Exception as e:
+            ss_books[0]._event(time.time(), "ERROR", f"SweetSpot coordinator: {type(e).__name__}: {e}")
     eng.flush()
 
 
-def build_site(eng: Engine, books: list, adv: Advisor, run_note: str):
+def build_site(eng: Engine, books: list, adv: Advisor, run_note: str, ss_books: list | None = None):
     """site/: the two pages (unchanged code, plus static.js which maps their /api calls to data/*.json and Delta) and data."""
     shutil.rmtree(SITE, ignore_errors=True)
     (SITE / "data").mkdir(parents=True)
@@ -86,6 +91,7 @@ def build_site(eng: Engine, books: list, adv: Advisor, run_note: str):
         ("signals.html", "signals.html"),
         ("simple.html", "simple.html"),
         ("simple.html", "simple/index.html"),
+        ("updated.html", "updated.html"),
     ):
         p = SITE / dst
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -100,6 +106,7 @@ def build_site(eng: Engine, books: list, adv: Advisor, run_note: str):
     def put(name, obj):
         (SITE / "data" / name).write_text(json.dumps(obj, default=str, separators=(",", ":")))
     put("options.json", options_payload(eng, books))
+    put("sweetspot.json", sweetspot_payload(eng, ss_books or []))
     shutil.copy(ROOT / "backtest" / "breakout.json", SITE / "data" / "breakout.json")   # breakout_backtest.py, run locally
     shutil.copy(ROOT / "scalper" / "deploy.json", SITE / "data" / "deploy.json")          # build_deploy.py, run locally
     adv.phase = f"online · updated {meta['updated_utc']}, every ~15 min"
@@ -121,14 +128,15 @@ def main():
     books = [FridayCondor(eng, capital=conf["capital"], book=b) for b in RUNNING]
     books += [DipBuyer(eng, capital=conf["capital"], book="be-eth-dip", state_key="be_eth_dip", leverage=BE_WEIGHTS["eth_dip"] * BE_LEVERAGE,
                        name="ETH dip-buy (futures)")]
+    ss_books = [FridayCondor(eng, capital=conf["capital"], book=b) for b in SS_RUNNING]
     adv = Advisor(ROOT, eng.fees, conf["limits"], quote=None, slippage_bp=conf["costs"]["slippage_bp"], events=conf.get("events", {}).get("times", []))
     note = "site rebuilt from saved state"
     if "--site-only" not in sys.argv:
-        step_books(eng, books)
+        step_books(eng, books, ss_books)
         steps = 1
         while in_entry_window(time.time()):         # stay up through the Friday condor entry window
             time.sleep(15)
-            step_books(eng, books)
+            step_books(eng, books, ss_books)
             steps += 1
         if not any(adv.last_t.values()):
             sys.exit("advisor has no saved state: seed advisor/advisor.sqlite first (the replay is not run in the cloud)")
@@ -140,7 +148,7 @@ def main():
         db = sqlite3.connect(str(db_path))
         db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         db.close()
-    build_site(eng, books, adv, note)
+    build_site(eng, books, adv, note, ss_books)
     print(f"site built: {sum(1 for _ in SITE.rglob('*'))} files", flush=True)
 
 

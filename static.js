@@ -60,6 +60,7 @@
     const u = new URL(url, location.origin), q = Object.fromEntries(u.searchParams);
     try {
       if (u.pathname === "/api/options") return reply(await data("options.json"));
+      if (u.pathname === "/api/sweetspot") return reply(await data("sweetspot.json"));
       if (u.pathname === "/api/breakout") return reply(await data("breakout.json"));
       if (u.pathname === "/api/deploy") return reply(await data("deploy.json"));
       if (u.pathname === "/api/candles") return reply(await deltaCandles(q.symbol, q.resolution, +q.start, +q.end));
@@ -77,7 +78,7 @@
     const h = a.getAttribute("href");
     if (!h || !h.startsWith("/")) return;
     const isSub = location.pathname.includes("/simple/");
-    let target = h === "/advisor" ? "advisor.html" : h === "/breakout" ? "breakout.html" : h === "/deploy" ? "deploy.html" : h === "/signals" ? "signals.html" : h === "/simple" ? "simple.html" : h === "/options" ? "index.html" : `index.html#${h}`;
+    let target = h === "/advisor" ? "advisor.html" : h === "/breakout" ? "breakout.html" : h === "/deploy" ? "deploy.html" : h === "/signals" ? "signals.html" : h === "/simple" ? "simple.html" : h === "/updated" ? "updated.html" : h === "/options" ? "index.html" : `index.html#${h}`;
     if (isSub) target = h === "/simple" ? "./" : `../${target}`;
     a.setAttribute("href", target);
   };
@@ -98,5 +99,5 @@
     setInterval(age, 60000);
     document.body.prepend(bar);
   });
-  if (!/(advisor|breakout|deploy|signals|simple)\.html$/.test(location.pathname) && !location.pathname.endsWith("/simple/")) window.addEventListener("hashchange", () => location.reload());   // the portfolio page reads its route once
+  if (!/(advisor|breakout|deploy|signals|simple|updated)\.html$/.test(location.pathname) && !location.pathname.endsWith("/simple/")) window.addEventListener("hashchange", () => location.reload());   // the portfolio page reads its route once
 })();

@@ -94,8 +94,8 @@ const coinsOf = c => [c];
 const short = s => s.replace("R3 · ", "");
 
 function nav() {
-  const items = [["/options", "Overview", !COIN && !BOOK], ["/coin/BTC", "BTC", COIN === "BTC"], ["/coin/ETH", "ETH", COIN === "ETH"], ["/advisor", "1-min advisor", false], ["/breakout", "Breakout scalp", false], ["/deploy", "Deploy strategies", false], ["/signals", "Signals", false], ["/simple", "✨ Simple View", false]];
-  return items.map(([h, t, on]) => `<a href="${h}" class="${on ? "on" : ""}" ${h === "/simple" ? 'style="background:#2563eb;color:#fff;border-color:#2563eb;font-weight:600"' : ""}>${t}</a>`).join("") +
+  const items = [["/options", "Overview", !COIN && !BOOK], ["/coin/BTC", "BTC", COIN === "BTC"], ["/coin/ETH", "ETH", COIN === "ETH"], ["/advisor", "1-min advisor", false], ["/breakout", "Breakout scalp", false], ["/deploy", "Deploy strategies", false], ["/signals", "Signals", false], ["/updated", "Updated (Sweet Spot)", false], ["/simple", "✨ Simple View", false]];
+  return items.map(([h, t, on]) => `<a href="${h}" class="${on ? "on" : ""}" ${h === "/simple" ? 'style="background:#2563eb;color:#fff;border-color:#2563eb;font-weight:600"' : h === "/updated" ? 'style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:600"' : ""}>${t}</a>`).join("") +
     `<span style="flex:1"></span>` + D.books.map(b => `<a href="/strategy/${b.live.book}" class="${BOOK === b.live.book ? "on" : ""}">${esc(short(b.live.book_name))}</a>`).join("");
 }
 
@@ -111,7 +111,7 @@ function optionHTML(B, i) {
   const ev = L.events.length ? `<table><tbody>${L.events.slice().reverse().map(e => `<tr><td class="l" style="white-space:nowrap">${esc(e.time_ist)}<br><span class="mute">${esc(e.time.slice(0, 10))}</span></td><td class="l"><b>${esc(e.kind)}</b></td><td class="l">${esc(e.text)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">Each Friday's decision and the settlement appear here.</div>`;
   const tr = B.trades.length ? `<div class="wide"><table><thead><tr><th class="l">Friday</th><th>Entry Spot</th><th class="l">Size & Strikes</th><th>Investment (Max Risk)</th><th>Gross Premium</th><th>Settled Price</th><th>Net Profit (ROI)</th></tr></thead><tbody>${B.trades.map(t => {
     const roi = t.max_loss > 0 ? (t.net / t.max_loss * 100) : 0;
-    return `<tr><td class="l">${esc(t.entry_time.slice(0, 10))}</td><td>$${n(t.spot)}</td><td class="l"><b>${t.qty}</b> · ${t.legs.map(l => (l.side === "sell" ? "−" : "+") + l.strike + (l.call ? "C" : "P")).join(" ")}</td><td><b>$${n(t.max_loss, 2)}</b> (${n(t.max_loss_pct, 1)}%)</td><td>${usd(t.credit * t.qty)}</td><td>$${n(t.settle_price)}</td><td class="${cls(t.net)}"><b>${usd(t.net)}</b> <span class="mute" style="font-size:11px">(+${n(roi, 1)}% ROI)</span></td></tr>`;
+    return `<tr><td class="l">${esc(t.entry_time.slice(0, 10))}</td><td>$${n(t.spot)}</td><td class="l"><b>${t.qty}</b> · ${t.legs.map(l => (l.side === "sell" ? "−" : "+") + l.strike + (l.call ? "C" : "P")).join(" ")}</td><td><b>$${n(t.max_loss, 2)}</b> (${n(t.max_loss_pct, 1)}%)</td><td>${usd(t.credit * t.qty)}</td><td>$${n(t.settle_price)}</td><td class="${cls(t.net)}"><b>${usd(t.net)}</b> <span class="mute" style="font-size:11px">(${roi >= 0 ? "+" : "−"}${n(Math.abs(roi), 1)}% ROI)</span></td></tr>`;
   }).join("")}</tbody></table></div>` : `<div class="empty">No paper trade yet.</div>`;
   const X = BT.stress_5y;
   return `<div class="panel opt"><h2 style="font-size:17px">${esc(L.book_name)} <span class="badge opt">Option</span></h2>

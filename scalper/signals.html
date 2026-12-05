@@ -56,7 +56,7 @@ button.copy{border:1px solid var(--line);background:var(--card);border-radius:6p
 <body>
 <main>
 <header><h1>Weekend signals</h1><span class="badge">The 4 deploy strategies · BTC & ETH options on Delta Exchange India · place orders yourself</span></header>
-<nav><a href="/options">Overview</a><a href="/coin/BTC">BTC</a><a href="/coin/ETH">ETH</a><a href="/advisor">1-min advisor</a><a href="/breakout">Breakout scalp</a><a href="/deploy">Deploy strategies</a><a href="/signals" class="on">Signals</a><a href="/simple" style="background:#2563eb;color:#fff;border-color:#2563eb;font-weight:600">✨ Simple View</a></nav>
+<nav><a href="/options">Overview</a><a href="/coin/BTC">BTC</a><a href="/coin/ETH">ETH</a><a href="/advisor">1-min advisor</a><a href="/breakout">Breakout scalp</a><a href="/deploy">Deploy strategies</a><a href="/signals" class="on">Signals</a><a href="/updated" style="background:#0f766e;color:#fff;border-color:#0f766e;font-weight:600">Updated (Sweet Spot)</a><a href="/simple" style="background:#2563eb;color:#fff;border-color:#2563eb;font-weight:600">✨ Simple View</a></nav>
 
 <div class="status" id="status">Loading prices from Delta and Deribit…</div>
 
@@ -322,11 +322,16 @@ function renderPerformance(optData, capital) {
           </tr>
         `).join("");
 
+        const grossPnl = grossCredit - (t.owed || 0) * (t.qty || 0);
+        const isWin = t.net >= 0;
+        const pctStr = `${t.net_pct >= 0 ? "+" : "−"}${n(Math.abs(t.net_pct || 0), 2)}%`;
+        const roiStr = `${roiRisk >= 0 ? "+" : "−"}${n(Math.abs(roiRisk), 1)}%`;
+
         return `
           <div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
               <div><b>Trade #${trades.length - idx}: ${esc(t.entry_ist || t.entry_time)}</b> <span class="mute">→ Settled ${esc(t.expiry_time)} UTC</span></div>
-              <span class="chip win">Result: <b>${usd(t.net)}</b> (+${n(t.net_pct, 2)}% on capital)</span>
+              <span class="chip ${isWin ? "win" : ""}" style="${isWin ? "" : "background:#fdecea;color:#a82018"}">Result: <b>${usd(t.net)}</b> (${pctStr} on capital)</span>
             </div>
 
             <div class="grid3">
@@ -337,7 +342,7 @@ function renderPerformance(optData, capital) {
                 <div class="box-row"><span>Spot at Entry:</span> <b>$${n(t.spot)}</b></div>
                 <div class="box-row"><span>Position Size:</span> <b>${t.qty} ${asset}</b></div>
                 <div class="box-row"><span>Settlement Index:</span> <b>$${n(t.settle_price)}</b></div>
-                <div class="box-row"><span>Settlement Status:</span> <b class="up">Expired Inside Strikes</b></div>
+                <div class="box-row"><span>Settlement Status:</span> <b class="${(t.owed || 0) === 0 ? "up" : "down"}">${(t.owed || 0) === 0 ? "Expired Inside Strikes" : "Strike Breached (Capped by Wing)"}</b></div>
               </div>
 
               <div class="box">
@@ -346,17 +351,17 @@ function renderPerformance(optData, capital) {
                 <div class="box-row"><span>Capital at Risk (Max):</span> <b>$${n(t.max_loss, 2)}</b></div>
                 <div class="box-row"><span>Risk of Total Capital:</span> <b>${n(t.max_loss_pct, 2)}%</b></div>
                 <div class="box-row"><span>Gross Premium Sold:</span> <b>+$${n(grossCredit, 2)}</b></div>
-                <div class="box-row"><span>Exchange Fees + GST:</span> <b>-$${n(totalFees, 2)}</b></div>
-                <div class="box-row"><span>Payoff Owed to Buyer:</span> <b>$0.00</b></div>
+                <div class="box-row"><span>Exchange Fees + 18% GST:</span> <b>-$${n(totalFees, 2)}</b></div>
+                <div class="box-row"><span>Payoff Owed to Buyer:</span> <b class="${(t.owed || 0) > 0 ? "down" : ""}">$${n((t.owed || 0) * (t.qty || 0), 2)}</b></div>
               </div>
 
-              <div class="box" style="background:#f4fbf6;border-color:#bfe5ce">
-                <h4 style="color:#0b6b3a">3. The Profit</h4>
-                <div class="box-row"><span>Gross P&L:</span> <b>+$${n(grossCredit - (t.owed || 0) * (t.qty || 0), 2)}</b></div>
-                <div class="box-row"><span>Net Realized Profit:</span> <b class="up" style="font-size:16px">${usd(t.net)}</b></div>
-                <div class="box-row"><span>Return on Capital:</span> <b class="up">+${n(t.net_pct, 2)}%</b></div>
-                <div class="box-row"><span>ROI on Risk Capital:</span> <b class="up">+${n(roiRisk, 1)}%</b></div>
-                <div class="box-row"><span>P&L Status:</span> <b class="up">Fully Realized Cash</b></div>
+              <div class="box" style="background:${isWin ? "#f4fbf6;border-color:#bfe5ce" : "#fef2f2;border-color:#fecaca"}">
+                <h4 style="color:${isWin ? "#0b6b3a" : "#a82018"}">3. The ${isWin ? "Profit" : "Outcome"}</h4>
+                <div class="box-row"><span>Gross P&L:</span> <b>${usd(grossPnl)}</b></div>
+                <div class="box-row"><span>Net Realized ${isWin ? "Profit" : "P&L"}:</span> <b class="${isWin ? "up" : "down"}" style="font-size:16px">${usd(t.net)}</b></div>
+                <div class="box-row"><span>Return on Capital:</span> <b class="${isWin ? "up" : "down"}">${pctStr}</b></div>
+                <div class="box-row"><span>ROI on Risk Capital:</span> <b class="${isWin ? "up" : "down"}">${roiStr}</b></div>
+                <div class="box-row"><span>P&L Status:</span> <b class="${isWin ? "up" : "down"}">Fully Realized Cash</b></div>
               </div>
             </div>
 
@@ -376,8 +381,10 @@ function renderPerformance(optData, capital) {
       `;
     }
 
+    const sWins = trades.filter(t => (t.net || 0) > 0).length;
+    const sWinRate = trades.length ? Math.round(sWins / trades.length * 100) : 0;
     const netBadge = hasTrades
-      ? `<span class="up" style="font-size:15px;font-weight:700">${usd(stratNet)}</span> <span class="chip win">100% Win</span>`
+      ? `<span class="${stratNet >= 0 ? "up" : "down"}" style="font-size:15px;font-weight:700">${usd(stratNet)}</span> <span class="chip ${sWinRate >= 50 ? "win" : ""}" style="${sWinRate >= 50 ? "" : "background:#fdecea;color:#a82018"}">${sWinRate}% Win</span>`
       : `<span class="mute" style="font-size:13px">Scheduled on Signals</span> <span class="chip ready">Ready</span>`;
 
     return `
@@ -387,10 +394,10 @@ function renderPerformance(optData, capital) {
             <span class="rank" style="width:22px;height:22px;font-size:12px">${s.rank}</span>
             <b>${esc(s.name)}</b>
             <span class="mute" style="font-size:12px">(${s.code})</span>
-            ${hasTrades ? `<span class="chip win">Live Traded (${trades.length})</span>` : `<span class="chip ready">Ready</span>`}
+            ${hasTrades ? `<span class="chip ${stratNet >= 0 ? "win" : ""}" style="${stratNet >= 0 ? "" : "background:#fdecea;color:#a82018"}">Live Traded (${trades.length})</span>` : `<span class="chip ready">Ready</span>`}
           </div>
           <div class="trade-summary-right">
-            ${hasTrades ? `<span class="mute" style="font-size:13px">Realized Profit:</span>` : ""}
+            ${hasTrades ? `<span class="mute" style="font-size:13px">Realized P&L:</span>` : ""}
             ${netBadge}
             <span class="click-hint">▾ Click to inspect Trade, Investment & Profit</span>
           </div>
@@ -412,6 +419,8 @@ function render() {
   const allSettledTrades = (optData && optData.books ? optData.books : []).flatMap(b => b.trades || []);
   const totalSettledProfit = allSettledTrades.reduce((a, t) => a + (t.net || 0), 0);
   const totalSettledCount = allSettledTrades.length;
+  const totalSettledWins = allSettledTrades.filter(t => (t.net || 0) > 0).length;
+  const totalWinPct = totalSettledCount ? Math.round(totalSettledWins / totalSettledCount * 100) : 0;
   const S = $("#status");
   S.className = "status " + ph;
   S.innerHTML = ph === "enter"
@@ -425,7 +434,7 @@ function render() {
     ["Premium collected", allListed || ph === "holding" ? usd(credit) : "–", "at mark, all positions"],
     ["Fees (est.)", allListed || ph === "holding" ? usd(-fees) : "–", "Delta options fee + GST"],
     ["Max Risk Ceiling (Protected)", `$${n(cap.total, 0)}`, `Capped at ${n(cap.total / capital * 100, 1)}% of capital (safeguard)`],
-    ["Realized Strategy Output", usd(totalSettledProfit), `${totalSettledCount} trades closed · 100% win`],
+    ["Realized Strategy Output", usd(totalSettledProfit), `${totalSettledCount} trades closed · ${totalWinPct}% win`],
   ].map(([t, b, i]) => `<div class="tile"><span>${t}</span><b>${b}</b><i>${esc(i)}</i></div>`).join("");
   renderPerformance(optData, capital);
   $("#market").innerHTML = SG.COINS.map(c => { const m = M[c], up = m.avg20 != null ? m.spot > m.avg20 : null;
@@ -439,9 +448,11 @@ function render() {
     const b = (optData && optData.books || []).find(x => x.live && (x.live.book === (s.code === "C1" ? "be-btc-condor" : s.code === "C2" ? "be-eth-tight" : null)));
     const bTrades = (b && b.trades) || [];
     const bNet = bTrades.reduce((a, t) => a + (t.net || 0), 0);
+    const bWins = bTrades.filter(t => (t.net || 0) > 0).length;
+    const bWinPct = bTrades.length ? Math.round(bWins / bTrades.length * 100) : 0;
     const liveOutcomePill = bTrades.length > 0
-      ? `<div style="background:#f4fbf6;border:1px solid #bfe5ce;border-radius:6px;padding:6px 12px;margin:8px 0;font-size:13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
-           <span><b>Live Strategy Output:</b> <span class="up" style="font-weight:700">+$${n(bNet, 2)} realized profit</span> (${bTrades.length} trade, 100% win)</span>
+      ? `<div style="background:${bNet >= 0 ? "#f4fbf6;border:1px solid #bfe5ce" : "#fef2f2;border:1px solid #fecaca"};border-radius:6px;padding:6px 12px;margin:8px 0;font-size:13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+           <span><b>Live Strategy Output:</b> <span class="${bNet >= 0 ? "up" : "down"}" style="font-weight:700">${usd(bNet)} realized P&L</span> (${bTrades.length} trades, ${bWinPct}% win)</span>
            <a href="#perf-panel" style="font-weight:600">See Investment & Profit Breakdown ↑</a>
          </div>`
       : "";

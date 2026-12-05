@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 from scalper.engine import Engine, utc  # noqa: E402
 from scalper.futures import DipBuyer  # noqa: E402
 from scalper.r3 import BE_LEVERAGE, BE_WEIGHTS, CarrySleeve, TrendSleeve  # noqa: E402
-from scalper.options import RUNNING, FridayCondor  # noqa: E402
+from scalper.options import RUNNING, SS_RUNNING, FridayCondor, step_sweetspot  # noqa: E402
 from scalper.server import serve  # noqa: E402
 from scalper.advisor import Advisor  # noqa: E402
 from scalper.ws import WebSocket  # noqa: E402
@@ -54,6 +54,7 @@ def main():
     # BTC/ETH blend, one shared $10,000: BTC Friday condor + ETH dip-buy (the two strong parts; trend and ETH condor removed)
     books += [DipBuyer(eng, capital=conf["capital"], book="be-eth-dip", state_key="be_eth_dip", leverage=BE_WEIGHTS["eth_dip"] * BE_LEVERAGE,
                        name="ETH dip-buy (futures)")]
+    ss_books = [FridayCondor(eng, capital=conf["capital"], book=b) for b in SS_RUNNING]
     retired = [TrendSleeve(eng, capital=conf["capital"]), CarrySleeve(eng, capital=conf["capital"])]   # R3 sleeves with other coins: close once
 
     def retire():
@@ -66,13 +67,23 @@ def main():
     threading.Thread(target=retire, daemon=True, name="retire-r3").start()
     for b in books:
         threading.Thread(target=b.loop, daemon=True, name=f"book-{b.book}").start()
+
+    def ss_loop():
+        while True:
+            try:
+                step_sweetspot(ss_books, time.time())
+            except Exception as e:
+                ss_books[0]._event(time.time(), "ERROR", f"SweetSpot coordinator: {type(e).__name__}: {e}")
+            time.sleep(15)
+    threading.Thread(target=ss_loop, daemon=True, name="book-sweetspot").start()
+
     def quote(sym):
         i = eng.inst.get(sym)
         return (i.bid, i.ask, time.time() - i.l1_rx) if i and i.bid and i.ask else None
     # 1-minute advisor (page /advisor): recommendations with reasons, outcomes and live learning; paper only, no orders
     adv = Advisor(ROOT, eng.fees, conf["limits"], quote=quote, slippage_bp=conf["costs"]["slippage_bp"], events=conf.get("events", {}).get("times", []))
     threading.Thread(target=adv.start, daemon=True, name="advisor").start()
-    serve(eng, conf["port"], books, adv)
+    serve(eng, conf["port"], books, adv, ss_books=ss_books)
     print(f"{utc(time.time())} PAPER strategy books up; http://127.0.0.1:{conf['port']}", flush=True)
     sub = {"type": "subscribe", "payload": {"channels": [{"name": n, "symbols": conf["symbols"]} for n in ("l1_orderbook", "all_trades", "v2/ticker")]
                                             + [{"name": "v2/spot_price", "symbols": [INDEX[s] for s in conf["symbols"]]}]}}
